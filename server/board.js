@@ -43,9 +43,9 @@ const EXPLAIN_MS = 3000;
 // no result, question or countdown appears while the dice are still in the air.
 const DICE_SHOW_MS = 1300;
 const HOP_MS = 150;
-const SETTLE_MS = 400;
+const SETTLE_MS = 2550;
 function presentMs(steps) {return DICE_SHOW_MS + HOP_MS * Math.max(0, steps) + SETTLE_MS;}
-const ROUND_MOVE_MS = presentMs(0); // used before the first token moves
+const ROUND_MOVE_MS = DICE_SHOW_MS + 400; // used before the first token moves
 const START_LAND_BONUS = 2;
 const START_PASS_BONUS = 1;
 const APPLAUSE_BONUS = 2;
@@ -225,6 +225,9 @@ function advanceRoundMove(room, now, rng) {
     else if (!prev) b.event = {type: 'call', text: `${p.name} has the call!`};
   }
   maybeExplain(room, type, now);
+  b.lastMove.detail = CATEGORIES.includes(type)||type==='steal'
+    ? (b.roundLocked?'This round’s game is locked.':`${p.name} has the call.`)
+    : type==='start'?`+${START_LAND_BONUS} Sparks`:explainText(room,type);
   r.moveIndex++; b.nextAt = now + presentMs(entry.die);
 }
 function resolveRoundLandings(room, now) {
@@ -315,6 +318,7 @@ function beginMove(room, die, now, rng = crypto.randomInt) {
   if (passed) p.sparks += START_PASS_BONUS;
   if (path.includes(0) && showtime(room)) p.cues = Math.min(DIRECTORS_CUES, (p.cues || 0) + 1);
   resolveLanding(room, now, passed, rng);
+  b.lastMove.detail = b.result?.text || b.event?.text;
 }
 function roll(room, id, now, randomInt) {
   const b = room.board;
@@ -499,7 +503,7 @@ function finishTurn(room, now, text, winners = []) {
   const impact = Math.max(0, ...Object.values(deltas).map(Math.abs));
   const headline = impact >= 3 || (b.stage === 'round-game' && won.length > 0) || lastOrders(b);
   const verdictMs = room.settings.timerSpeed === 'relaxed'
-    ? (headline ? 4200 : impact ? 3400 : 2600)
+    ? (headline ? 7500 : impact ? 3400 : 2600)
     : (headline ? 2900 : impact ? 2000 : 1300);
   b.step = 'result'; b.deadline = null; b.nextAt = now + presentationLeft(b, now) + verdictMs;
   b.result = {text, winners: won, underdogs, deltas}; b.event = {type: 'result', text};
@@ -584,7 +588,7 @@ function resumeClocks(room, now, {preserveGrace = false} = {}) {
   move(b.explainer, 'until');
   move(b.standings, 'until');
   move(b.challenge, 'deadline');
-  for (const key of ['deadline', 'hardStop', 'openAt', 'startedAt', 'introUntil', 'readyFrom']) move(b.showdown, key);
+  for (const key of ['deadline', 'hardStop', 'openAt', 'startedAt', 'introUntil', 'readyFrom', 'questionAt', 'buzzWindowUntil']) move(b.showdown, key);
   for (const key of ['deadline', 'openAt', 'introUntil', 'stageStarted', 'readyFrom']) move(b.minigame, key);
   for (const key of ['readyAt', 'flashEndsAt', 'revealAt']) move(b.minigame?.display, key);
   if (preserveGrace) for (const p of room.players) move(p, 'offlineSince');
@@ -602,6 +606,9 @@ function hostResume(room, now) {
   const b = room.board;
   if (room.phase !== 'board' || !b || b.pauseKind !== 'manual') fail('PHASE', 'Only a host-paused show can be resumed manually.');
   resumeClocks(room, now, {preserveGrace: true});
+  if(b.step==='result')b.nextAt=now;
+  const reveal=b.minigame?.phase==='reveal'?b.minigame:b.showdown?.phase==='reveal'?b.showdown:null;
+  if(reveal){reveal.deadline=now;b.deadline=now;}
   b.event = {type: 'resume', text: 'BACK ON AIR · The show continues!'};
 }
 // D5: only these round games genuinely need the host's phone (artist, performer,

@@ -17,7 +17,7 @@ function fixture(n=3,settings={}) {
 }
 // Put the active player `die` spaces before `space` and roll that number.
 function landOn(f,space,die=1){const p=f.room.players.find(x=>x.id===f.room.board.activeId);p.position=(space-die+28)%28;f.dice([die-1]);f.rooms.rollGame(f.code,f.phoneOf(p.id));return p;}
-function nextResult(f){f.advance(6001);f.rooms.sweep();}
+function nextResult(f){f.advance(f.room.board.nextAt-f.now()+1);f.rooms.sweep();}
 
 test('28-space trapezium: a Showdown on all four corners, paired lifts and no doubled-up colours',()=>{
  assert.equal(board.SPACES.length,28);
@@ -127,7 +127,7 @@ test('corner Showdown steals up to 2 Sparks; only one Showdown per round, later 
  assert.equal(f.room.board.showdown.kind,'buzzer');assert.equal(f.room.board.showdown.title,'Buzzer Battle');
  f.advance(5001);f.rooms.sweep();
  // v3.5.0 D7: a buzz is awarded after a 150 ms collection window. G2: first to 3.
- for(let i=0;i<3;i++){let m=f.room.board.showdown;f.rooms.inputGame(f.code,f.people[0],'buzz',m.roundKey);f.advance(151);f.rooms.sweep();m=f.room.board.showdown;f.rooms.inputGame(f.code,f.people[0],m.question.correct,m.roundKey);}
+ for(let i=0;i<3;i++){let m=f.room.board.showdown;f.advance(m.deadline-f.now());f.rooms.sweep();f.rooms.inputGame(f.code,f.people[0],'buzz',m.roundKey);f.advance(151);f.rooms.sweep();m=f.room.board.showdown;f.rooms.inputGame(f.code,f.people[0],m.question.correct,m.roundKey);f.advance(8000);f.rooms.sweep();}
  assert.equal(f.room.players[0].sparks,1);assert.equal(f.room.players[1].sparks,0);
  nextResult(f);landOn(f,22);
  assert.equal(f.room.board.step,'result');assert.equal(f.room.players[1].sparks,1);assert.match(f.room.board.result.text,/Corner Bonus/);

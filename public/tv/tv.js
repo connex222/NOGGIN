@@ -164,7 +164,8 @@
       const b=state.board||{};
       $('gameReset').classList.toggle('hidden',state.phase!=='finished');
       $('showPause').classList.toggle('hidden',state.phase!=='board'||(b.paused&&b.pauseReason!=='The TV host has paused the show.'));
-      $('showPause').textContent=b.paused?'▶ RESUME':'⏸ PAUSE';
+      const resultVisible=b.step==='result'||b.minigame?.phase==='reveal'||b.showdown?.phase==='reveal';
+      $('showPause').textContent=resultVisible?(b.paused?'▶ CONTINUE':'⏸ HOLD RESULT'):(b.paused?'▶ RESUME':'⏸ PAUSE');
       $('showPause').disabled=!socket.connected;
       $('showReport').disabled=!socket.connected;
       const active=state.players.find(p=>p.id===b.activeId);

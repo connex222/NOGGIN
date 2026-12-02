@@ -58,7 +58,7 @@ test('relaxed mode retains generous timings without forcing long empty results',
   assert.equal(verdict(small),3400);
   const big=fixture({relaxed:true});
   big.players[0].sparks+=3;
-  assert.equal(verdict(big),4200);
+  assert.equal(verdict(big),7500);
 });
 
 test('unfinished TV presentation is fully honoured before verdict timer',()=>{

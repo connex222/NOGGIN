@@ -15,7 +15,7 @@
   "majority-rules":  {"steps": [["❓", "A daft question"], ["🗳️", "Vote in secret"], ["👥", "Side with the most people"]]},
   "relay-sums":      {"steps": [["🔢", "Your team gets a sum"], ["➡️", "Solve it to pass the baton"], ["🏁", "First team home wins"]]},
   "bomb-squad":      {"steps": [["📜", "Everyone has secret clues"], ["🗣️", "Talk! Share them out loud"], ["✂️", "Cut the wires in order"]]},
-  "buzzer":          {"steps": [["❓", "Question on the TV"], ["🔔", "Fastest buzz answers"], ["✅", "First to 3 wins"]]},
+  "buzzer":          {"steps": [["❓", "Read together before buzzing"], ["🔔", "Fastest buzz answers"], ["✅", "First to 3 wins"]]},
   "tug":             {"steps": [["🪢", "Both answer fast"], ["💪", "Each right answer pulls the rope"], ["🏁", "Pull it to your side"]]},
   "bid":             {"steps": [["📣", "Rival bids first"], ["⚔️", "Raise the bid or challenge"], ["✍️", "Prove it — name them all"]]},
   "nerve":           {"steps": [["📈", "The number keeps climbing"], ["🏦", "BANK before it busts"], ["💣", "Bust and you get nothing"]]},

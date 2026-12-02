@@ -35,8 +35,8 @@ test('deadline auto-rolls for missing and disconnected phones and moves one at a
  f.rooms.disconnect(f.code,'phone2');f.advance(12001);
  assert.equal(f.room.board.round.rolls[f.room.players[2].id].automatic,true);
  assert.equal(f.room.board.step,'round_moving');
- f.advance(2601);assert.equal(f.room.board.round.moveIndex,1);
- f.advance(2601);assert.equal(f.room.board.round.moveIndex,2);
+ f.advance(f.room.board.nextAt-f.time()+1);assert.equal(f.room.board.round.moveIndex,1);
+ f.advance(f.room.board.nextAt-f.time()+1);assert.equal(f.room.board.round.moveIndex,2);
 });
 test('Showdown priority rotates and extra contenders receive one Spark',()=>{
  const f=fixture(4),b=f.room.board;
@@ -52,7 +52,7 @@ test('Showdown priority rotates and extra contenders receive one Spark',()=>{
 const board=require('../server/board');
 function rollAll(f,dice){f.room.board.round.stage='rolling';for(const [i,p] of f.room.players.entries()){f.room.board.round.rolls[p.id]={dice:[dice[i]],die:dice[i],automatic:false};}
  f.room.board.deadline=f.time();f.advance(1); // server prepares moves
- for(let i=0;i<f.room.players.length+1;i++)f.advance(2601);}
+ for(let i=0;i<f.room.players.length+1;i++)f.advance(f.room.board.nextAt-f.time()+1);}
 test('Everyone Rolls: landings call the round game; the last caller in move order hosts it',()=>{
  const f=fixture(3),[a,b,c]=f.room.players;
  a.position=0;b.position=0;c.position=0;

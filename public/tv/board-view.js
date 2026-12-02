@@ -91,7 +91,12 @@ class NogginBoardView {
       if(m.kind!=='tiebreak')label(state.settings.rules==='showtime'?'AUDIENCE: PREDICT THE WINNER NOW · EARN 1 DIRECTOR CUE':'AUDIENCE: PREDICT THE WINNER NOW · +1 SPARK IF YOU’RE OUTSIDE THE TOP TWO','mini-preview');label(m.kind==='buzzer'?'BUZZ FIRST · ANSWER FAST':m.kind==='tug'?'FIRST TO PULL FIVE NOTCHES':m.kind==='bid'?'BID HOW MANY YOU CAN NAME · OR CHALLENGE':m.kind==='nerve'?'BANK BEFORE THE HIDDEN BUST':'CLOSEST NUMBER WINS','mini-preview');return;}
     if(m.kind==='buzzer'){
       const pts=m.participants.map(id=>m.display.points[id]);label(`${names[0]} ${pts[0]} : ${pts[1]} ${names[1]}`,'p4-big');
-      label(`QUESTION ${m.round} OF ${m.totalRounds||5} · FIRST TO 3 · ${m.phase==='buzz'?'BUZZ TO ANSWER':m.phase==='answer'?'FIRST BUZZER IS ANSWERING':'SECOND CHALLENGER GETS A CHANCE'}`);
+      label(`QUESTION ${m.round} OF ${m.totalRounds||5} · FIRST TO 3 · ${{reading:'READ TOGETHER · BUZZERS LOCKED',buzz:'BUZZ NOW!',answer:'FIRST BUZZER IS ANSWERING',pass:'SECOND CHALLENGER GETS A CHANCE',audience:'EVERYONE ELSE · GUESS ON YOUR PHONE',reveal:'ANSWER REVEAL'}[m.phase]}`);
+      if(m.phase==='reveal'){
+        label(m.display.answer,'p4-big');
+        if(m.display.roomTotal)label(`The room got ${m.display.roomCorrect} of ${m.display.roomTotal} guesses right.`);
+        return;
+      }
       for(const c of m.display.choices||[])label(c,'showdown-choice');
     }else if(m.kind==='tug'){
       const rope=document.createElement('div');rope.className='duel-rope';const mark=document.createElement('span');mark.className='duel-knot';mark.style.left=`${50+m.display.rope*8}%`;rope.append(mark);options.append(rope);
@@ -226,7 +231,7 @@ class NogginBoardView {
     if(m.phase==='reveal'){
       document.getElementById('challengeTitle').textContent='★ ANSWER REVEAL ★';
       prompt.classList.remove('stroop-tv');prompt.style.color='';
-      prompt.textContent='ROUND '+m.round+' RESULTS';
+      prompt.textContent=m.id==='close-call'?m.question:'ROUND '+m.round+' RESULTS';
       const result=m.lastRoundResult||{};
       const answer=result.answer;
       if(answer!==undefined)span(`ANSWER: ${typeof answer==='number'?answer.toLocaleString('en-GB'):answer}${result.unit?` ${result.unit}`:''}`,'p4-big');
@@ -336,6 +341,8 @@ class NogginBoardView {
     // generate a number locally or restart the show when room:state repeats.
     const freshMove=b.lastMove?.revision!==undefined && b.lastMove.revision!==this.lastRevision;
     if(freshMove){
+      clearTimeout(this.landingTimer);
+      document.getElementById('landingFocus')?.classList.add('hidden');
       this.lastRevision=b.lastMove.revision;
       this.pendingMove=b.lastMove;
       this.paintTokens(state.players,{playerId:b.lastMove.playerId,position:b.lastMove.from});
@@ -354,7 +361,7 @@ class NogginBoardView {
     const mover=presenting?state.players.find(p=>p.id===(this.pendingMove||this.movingMove)?.playerId)||actor:actor;
     document.getElementById('stageActive').textContent=b.paused?'⏸ SHOW PAUSED':b.step==='finished'?'THE SHOW IS OVER':`${mover?.name||'Contestant'} IS IN THE SPOTLIGHT`;
     document.getElementById('stageEvent').textContent=b.paused?'Show paused':presenting?`${mover?.name||'Contestant'} is on the move…`:b.step==='round_roll'?'EVERYONE ROLL NOW!':b.step==='round_moving'?(b.event?.text||'Moving contestants'):b.step==='await_roll'?`${actor?.name||'Contestant'} · roll the dice!`:b.event?.text||`${actor?.name||'Contestant'} · use your head!`;
-    document.getElementById('stageHelp').textContent=b.paused?b.pauseReason:presenting?'Watch the board…':'The next turn starts automatically after results.';
+    document.getElementById('stageHelp').textContent=b.paused?b.pauseReason:presenting?'Everyone, look at the TV.':'';
     document.getElementById('boardMessage').textContent=b.paused?'⏸ SHOW PAUSED':presenting?`🎲 ${mover?.name?.toUpperCase()||'ROLLING'}…`:b.step==='choose_route'?'🎬 DIRECTOR’S CUT · PICK A LANDING':
       b.step==='choose_game'?`🎮 ${actor?.name?.toUpperCase()||'CALLER'} PICKS: ${(b.gameOptions||[]).map(g=>g.name.toUpperCase()).join('  OR  ')}`:
       b.step==='choose_opponent'?`★ ${actor?.name?.toUpperCase()||'CHALLENGER'} PICKS A RIVAL`:b.step==='finished'?'★ WE HAVE A WINNER ★':b.step==='result'?b.result?.text:actor?`${actor.name.toUpperCase()} · ${b.step==='await_roll'?'ROLL THE DICE!':'USE YOUR HEAD'}`:'NOGGIN';
@@ -364,7 +371,7 @@ class NogginBoardView {
     if(hero){const img=this.avatars.find(a=>a.id===mover?.avatarId)?.think;
       hero.hidden=!img;if(img)hero.src=img;hero.alt=mover?`${mover.name} is the active contestant`:'';}
     const cue=document.getElementById('arenaBottomCue');
-    if(cue){const actions={round_roll:'🎲 EVERYONE ROLL NOW',round_moving:'🎲 MOVING PLAYERS',await_roll:'🎲 ROLL ON YOUR PHONE',choose_die:'🎲 CHOOSE YOUR DIE',choose_route:'✦ PICK YOUR LANDING',minigame:'⚡ CHALLENGE IN PROGRESS',showdown:'★ SHOWDOWN LIVE',result:'✦ THE VERDICT',finished:'🏆 SHOW COMPLETE'};
+    if(cue){const actions={round_roll:'🎲 EVERYONE ROLL NOW',round_moving:'Everyone, look at the TV',await_roll:`${actor?.name||'Player'}, roll on your phone`,choose_die:'🎲 CHOOSE YOUR DIE',choose_route:'✦ PICK YOUR LANDING',choose_category:`${actor?.name}, pick a category`,choose_game:`${actor?.name}, pick a game`,choose_opponent:`${actor?.name}, pick a rival`,minigame:'Follow the round on the TV',showdown:'★ SHOWDOWN LIVE',result:'✦ THE VERDICT',finished:'🏆 SHOW COMPLETE'};
       cue.textContent=b.paused?'⏸ SHOW PAUSED':presenting?'🎲 ON THE MOVE':actions[b.step]||'★ USE YOUR HEAD';}
 
     const panel=document.getElementById('challengePanel'), c=presenting?null:b.challenge;
@@ -382,7 +389,7 @@ class NogginBoardView {
     if(presenting){document.getElementById('resultSpotlight')?.classList.add('hidden');}
     else this.renderResultSpotlight(b,state);
     if(!freshMove&&!presenting)this.paintTokens(state.players);
-    if(!presenting){this.showExplainer(b,state);this.showStandings(b,state);}
+    if(!presenting){if(!b.lastMove?.detail)this.showExplainer(b,state);this.showStandings(b,state);}
     if(!freshMove && ['choose_die','choose_route'].includes(b.step)){
       this.showDie(b.rolls,true,null,`choice-${b.turn}-${b.activeId}-${b.rolls.join('-')}`,true,
         b.step==='choose_route'?'DIRECTOR’S CUT · PICK A LANDING':'CHOOSE YOUR DIE');
@@ -456,7 +463,12 @@ class NogginBoardView {
     const quote=document.createElement('div');quote.className='spotlight-quote';
     const line=leadAvatar?.banter?.[lead?.mood==='win'?'win':'lose'];quote.textContent=line?`${lead.p.name}: “${line}”`:'';
     const summary=document.createElement('div');summary.className='spotlight-copy';summary.textContent=b.result?.text||b.event?.text||'The verdict is in!';
-    root.append(label,faces,quote,summary);
+    if(b.result?.ballot){
+      const prompt=document.createElement('h2');prompt.textContent=b.result.ballot.prompt;
+      const entries=document.createElement('div');entries.className='ballot-entries';
+      for(const line of b.result.ballot.lines){const p=document.createElement('p');p.textContent=line;entries.append(p);}
+      root.append(label,prompt,entries,summary);
+    }else root.append(label,faces,quote,summary);
   }
   paintRouteOptions(b){
     if(!this.routeLayer)return;this.routeLayer.replaceChildren();
@@ -494,7 +506,7 @@ class NogginBoardView {
         );
       }
     }
-    this.tokenGroup.replaceChildren();
+    this.tokenGroup.replaceChildren();this.frontToken=null;
     const grouped=new Map();players.forEach(p=>{const position=override?.playerId===p.id?override.position:p.position;const list=grouped.get(position)||[];list.push({...p,position});grouped.set(position,list);});
     const rings=['#ffd968','#74f0eb','#ffa8c9','#a5ff88','#e0b2ff','#ffb178','#92baff','#fffcba'];
     for(const [pos,list] of grouped)for(let j=0;j<list.length;j++){
@@ -515,7 +527,9 @@ class NogginBoardView {
       if(p.id===this.callerShown){const badge=E('g',{class:'call-badge',transform:`translate(0,${r+9})`});badge.append(E('rect',{x:-24,y:-11,width:48,height:20,rx:10}));badge.append(E('text',{x:0,y:4,'text-anchor':'middle'},'CALL'));g.append(badge);}
       g.append(E('title',{},`${p.name}, space ${pos+1}${p.id===this.callerShown?' — has the call':''}`));
       this.tokenGroup.append(g);
+      if(active)this.frontToken=g;
     }
+    if(this.frontToken)this.tokenGroup.append(this.frontToken);
   }
   // Every 3D die has six physical faces. This is presentation only: the final
   // value is always read from the authoritative server state.
@@ -587,15 +601,31 @@ class NogginBoardView {
     box.classList.add('hidden');box.classList.remove('dice-is-rolling');
     this.clearDiceTimers();this.diceSequence++;this.diceKey=null;
   }
+  showLanding(move,players){
+    const el=document.getElementById('landingFocus');
+    const player=players.find(p=>p.id===move.playerId);
+    if(!el||!player){this.presentationDone();return;}
+    this.hideDie();
+    const tile=this.data[move.to];
+    el.replaceChildren();
+    const img=document.createElement('img');img.alt='';img.src=this.avatars.find(a=>a.id===player.avatarId)?.think||'';
+    const copy=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('p');
+    title.textContent=`${player.name} landed on ${tile?.label||'space '+(move.to+1)}`;
+    detail.textContent=move.detail||'';
+    copy.append(title,detail);el.append(img,copy);el.classList.remove('hidden');
+    this.moveAnimating=true;this.movingMove=move;
+    clearTimeout(this.landingTimer);
+    this.landingTimer=setTimeout(()=>{el.classList.add('hidden');this.moveAnimating=false;this.presentationDone();},2000);
+  }
   animateMove(move,players){
     clearInterval(this.animTimer);
     if(document.documentElement.classList.contains('reduce-motion')||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-      this.moveAnimating=false;this.paintTokens(this.latestState?.players||players);this.presentationDone();return;
+      this.moveAnimating=false;this.paintTokens(this.latestState?.players||players);this.showLanding(move,players);return;
     }
     this.moveAnimating=true;this.movingMove=move;let step=0;
     this.paintTokens(players,{playerId:move.playerId,position:move.from});
     this.animTimer=setInterval(()=>{
-      if(step>=move.path.length){clearInterval(this.animTimer);this.moveAnimating=false;this.paintTokens(this.latestState?.players||players);this.presentationDone();return;}
+      if(step>=move.path.length){clearInterval(this.animTimer);this.moveAnimating=false;this.paintTokens(this.latestState?.players||players);this.showLanding(move,players);return;}
       this.paintTokens(this.latestState?.players||players,{playerId:move.playerId,position:move.path[step++]});
       this.onHop?.(1+step*.085);
     },150);

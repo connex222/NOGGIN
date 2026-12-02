@@ -71,7 +71,7 @@ function buzzerDuel() {
   phase5.start(f.room, 'corner', f.now(), f.room.players[1].id, () => 0);
   f.step(5001);
   const m = f.room.board.showdown;
-  assert.equal(m.kind, 'buzzer');
+  assert.equal(m.kind, 'buzzer');f.step(m.deadline-f.now());
   return {f, m, buzz: (i, reactionMs) => f.rooms.inputGame(f.code, f.sockets[i], reactionMs === undefined ? 'buzz' : {action: 'buzz', reactionMs}, f.room.board.showdown.roundKey)};
 }
 

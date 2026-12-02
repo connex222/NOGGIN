@@ -30,7 +30,7 @@ function rollAll(f, dice) {
   f.room.players.forEach((p, i) => {r.rolls[p.id] = {dice: [dice[i]], die: dice[i], automatic: false};});
   f.room.board.deadline = f.now(); f.advance(1);
 }
-function moveAll(f) {for (let i = 0; i < f.room.players.length + 1; i++) f.advance(2601);}
+function moveAll(f) {for (let i = 0; i < f.room.players.length + 1; i++) f.advance(f.room.board.nextAt-f.now()+1);}
 
 // ---------- G1 ----------
 test('G1: the caller picks 1 of 2 games from their category on their phone', () => {
@@ -166,9 +166,9 @@ test('G8: the call moves live during movement, with a "steals the call" line', (
   const f = show(3), [a, b, c] = f.room.players;
   a.position = 0; b.position = 0; c.position = 0;
   rollAll(f, [1, 2, 5]); // A brain, B speed, C applause
-  f.advance(2601);
+  f.advance(f.room.board.nextAt-f.now()+1);
   assert.equal(f.rooms.state(f.code).board.round.callerId, a.id);
-  f.advance(2601);
+  f.advance(f.room.board.nextAt-f.now()+1);
   assert.equal(f.rooms.state(f.code).board.round.callerId, b.id);
   assert.equal(f.room.board.event.text, 'P1 steals the call from P0!');
 });
@@ -178,13 +178,13 @@ test('G11: the first landing on a special space shows a 3 s explainer, once per 
   const f = show(2), [a, b] = f.room.players;
   a.position = 15; b.position = 15;
   rollAll(f, [1, 1]); // both land on Pickpocket (16)
-  f.advance(2601);
+  f.advance(f.room.board.nextAt-f.now()+1);
   const x = f.room.board.explainer;
   assert.equal(x.type, 'pickpocket');
   assert.match(x.text, /^PICKPOCKET — steal 1 Spark from the leader$/);
   assert.equal(x.until, f.now() + board.EXPLAIN_MS);
   const first = x.until;
-  f.advance(2601);
+  f.advance(f.room.board.nextAt-f.now()+1);
   assert.equal(f.room.board.explainer.until, first, 'not repeated for the second landing');
 });
 

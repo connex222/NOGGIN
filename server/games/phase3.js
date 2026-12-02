@@ -155,7 +155,7 @@ function nextRound(room,now,rng=crypto.randomInt){
    m.usedIds.push(a.id,b.id);
    m.secret={answer:b.value>a.value?0:1,actual:b.value};
    m.question=`${a.label}: ${a.value}${a.unit?' '+a.unit:''}. ${b.label}: higher or lower?`;
-   m.display={options:['HIGHER','LOWER'],difficulty:m.round};set(room.settings.rules==='showtime'?Math.max(3600,6800-(m.round-1)*400):6000);break;
+   m.display={options:['HIGHER','LOWER'],difficulty:m.round};set(room.settings.rules==='showtime'?Math.max(3600,9000-(m.round-1)*400):9500);break;
  }
  case 'memory-lane':{
    m.memorySequence.push(rng(6));if(m.round===1)m.memorySequence.push(rng(6));
@@ -319,7 +319,7 @@ function advance(room,now,finishTurn,rng=crypto.randomInt){
   const stop=m.round>=roundsFor(room,m.id)||(m.id==='higher-lower'&&m.players.filter(id=>eligible(m,id)).length<=1);
   // Q8: long enough to read the answer (and, in Close Call, everyone's guesses).
   // The final round is revealed too, so nobody misses the last answer.
-  m.phase='reveal';m.finalReveal=stop;m.deadline=now+(room.settings.timerSpeed==='relaxed'?REVEAL_RELAXED_MS:REVEAL_MS);b.deadline=m.deadline;return;
+  m.phase='reveal';m.finalReveal=stop;m.deadline=now+(m.id==='close-call'?10000:room.settings.timerSpeed==='relaxed'?REVEAL_RELAXED_MS:REVEAL_MS);b.deadline=m.deadline;return;
  }
  const win=winners(m),host=room.players.find(p=>p.id===b.activeId);
  // Preserve Phase 2 scoring: host +2 if winning; other winners +1.
