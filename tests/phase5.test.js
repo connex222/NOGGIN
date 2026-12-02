@@ -6,7 +6,7 @@ function fixture(n=2){let now=1000;const rooms=new GameRooms({now:()=>now,random
  const phones=Array.from({length:n},(_,i)=>`p${i+1}`);for(let i=0;i<n;i++){rooms.join({code,name:`Guest ${i+1}`,avatarId:i+1,socketId:phones[i]});rooms.setReady(code,phones[i],true);}rooms.startGame(code,'host');const room=rooms.find(code);
  return {rooms,code,room,phones,now:()=>now,advance:ms=>{now+=ms;rooms.sweep();},input:(i,v)=>rooms.inputGame(code,phones[i],v,room.board.showdown.roundKey),open:()=>{now+=5001;rooms.sweep();}};
 }
-function duel(f,space){f.room.board.landing=space;phase5.start(f.room,'corner',f.now(),f.room.players[1].id,()=>0);f.open();return f.room.board.showdown;}
+function duel(f,space){f.room.board.landing=space;phase5.start(f.room,'corner',f.now(),f.room.players[1].id,()=>0);f.open();const m=f.room.board.showdown;if(m.phase==='reading')f.advance(m.deadline-f.now());return m;}
 test('phase5 datasets have 100 distinct questions and 40 finite complete answer lists',()=>{
  assert(buzz.length>=100);assert.equal(new Set(buzz.map(q=>q.id)).size,buzz.length);assert(buzz.every(q=>q.choices.length===4&&q.correct>=0&&q.correct<4));
  assert(bids.length>=40);assert(bids.every(c=>c.answers.length>=4&&c.answers.length===new Set(c.answers.map(phase5.normalize)).size));
@@ -20,8 +20,8 @@ test('Buzzer Battle: buzz first, wrong answer passes control, three correct wins
  // v3.5.0 D7: buzzes are collected for 150 ms, then the fastest reaction answers.
  f.input(0,'buzz');f.advance(151);m=f.room.board.showdown;assert.equal(m.phase,'answer');assert.throws(()=>f.input(1,0),e=>e.code==='TURN');
  f.input(0,(m.question.correct+1)%4);assert.equal(m.phase,'pass');f.input(1,m.question.correct);assert.equal(m.points[f.room.players[1].id],1);
- for(let n=0;n<3;n++){m=f.room.board.showdown;f.input(0,'buzz');f.advance(151);f.input(0,m.question.correct);}
- assert.equal(f.room.board.step,'result');assert.equal(f.room.players[0].sparks,2);assert.equal(f.room.players[1].sparks,1);
+ for(let n=0;n<3;n++){f.advance(8000);m=f.room.board.showdown;f.advance(m.deadline-f.now());f.input(0,'buzz');f.advance(151);f.input(0,m.question.correct);}
+ f.advance(8000);assert.equal(f.room.board.step,'result');assert.equal(f.room.players[0].sparks,2);assert.equal(f.room.players[1].sparks,1);
 });
 test('Tug of Wits: only correct current qid accepted and rope reaches five',()=>{
  const f=fixture();f.room.players[1].sparks=4;const m=duel(f,10);
@@ -91,4 +91,34 @@ test('Bid review: a non-duelling player can reject, and timeout rejects unresolv
  f.input(0,'another unknown example');
  f.advance(12001);
  assert.equal(m.invalid,2);assert.equal(m.phase,'name');
+});
+
+test('Buzzer spectators get one blind guess after two misses, followed by a holdable answer',()=>{
+ const f=fixture(8);
+ f.room.board.landing=6;
+ const m=phase5.start(f.room,'corner',f.now(),f.room.players[1].id);
+ f.open();
+ assert.equal(m.phase,'reading');
+ assert.throws(()=>f.input(0,'buzz'),{code:'TURN'});
+ assert.ok(m.deadline-f.now()>=5000);
+ f.advance(m.deadline-f.now());
+ f.input(0,'buzz');f.advance(151);
+ const wrong=(m.question.correct+1)%4;
+ f.input(0,wrong);f.input(1,wrong);
+ assert.equal(m.phase,'audience');
+ assert.equal(f.rooms.state(f.code,true).board.showdown.display.answer,undefined);
+ f.input(2,m.question.correct);
+ assert.throws(()=>f.input(2,wrong),{code:'ANSWERED'});
+ for(let i=3;i<8;i++)f.input(i,wrong);
+ const display=f.rooms.state(f.code,true).board.showdown.display;
+ assert.equal(display.answer,m.question.choices[m.question.correct]);
+ assert.equal(display.roomCorrect,1);assert.equal(display.roomTotal,6);
+ assert.equal(m.deadline-f.now(),8000);
+ f.rooms.pauseGame(f.code,'host');f.advance(30000);assert.equal(m.phase,'reveal');
+ f.rooms.resumeGame(f.code,'host');f.advance(1);assert.equal(m.phase,'reading');
+});
+test('A two-player unanswered question goes straight to its eight-second reveal',()=>{
+ const f=fixture(2),m=duel(f,6);
+ f.advance(m.deadline-f.now());assert.equal(m.phase,'reveal');
+ assert.equal(m.deadline-f.now(),8000);
 });

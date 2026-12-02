@@ -239,7 +239,7 @@ test('Phase 6: one TV and six gateway clients can finish a match and observe the
   const result=await phones[0].send('game:roll',{});
   assert.equal(result.ok,true);assert.equal(result.state.board.step,'result');
   assert.equal(result.state.players[0].sparks,15); // +2 for START, doubled by Last Orders
-  now+=5000;rooms.sweep();
+  now=b.nextAt+1;rooms.sweep();
   assert.equal(b.stage,'round-game');assert.equal(b.step,'minigame');
   require('../server/board').finishTurn(room,now,'Final round game.',[]);
   now+=5000;for(const id of rooms.sweep()) if(id===code)io.to(code).emit('room:state',rooms.state(code,true));

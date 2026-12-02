@@ -172,15 +172,29 @@ function finishVoting(room,now,finishTurn){
    const owner=m.optionOwners[choice]?.owner;if(owner)m.scores[owner]++;
   }
   const max=Math.max(...Object.values(m.scores));const winners=max>0?m.players.filter(id=>m.scores[id]===max):[];
+  const lines=winners.map(id=>m.answers[id].text);
   finish(room,now,finishTurn,winners,winners.length?`Caption winner: ${winners.map(id=>room.players.find(p=>p.id===id).name).join(' & ')} (${max} vote${max===1?'':'s'}).`:'No captions received a vote.');
+  showBallotResult(room,now,m.question,lines);
  }else{
   for(const [id,entry] of Object.entries(m.answers))if(entry.guessedTruth)m.scores[id]++;
   for(const [id,choice] of Object.entries(m.voters)){
    const owner=m.optionOwners[choice]?.owner;if(owner===null){if(!m.answers[id]?.guessedTruth)m.scores[id]++;}else if(owner)m.scores[owner]++;
   }
   const max=Math.max(...Object.values(m.scores));const winners=max>0?m.players.filter(id=>m.scores[id]===max):[];
+  const fooled=m.optionOwners.map((entry,index)=>({
+    ...entry,votes:Object.values(m.voters).filter(v=>v===index).length
+  })).filter(entry=>entry.owner&&entry.votes);
+  const most=Math.max(0,...fooled.map(entry=>entry.votes));
+  const lines=fooled.filter(entry=>entry.votes===most).map(entry=>`“${entry.text}” fooled ${entry.votes}.`);
   finish(room,now,finishTurn,winners,`The true answer was: ${m.secret.answer}. ${winners.length?'Best bluffers: '+winners.map(id=>room.players.find(p=>p.id===id).name).join(' & '):'Nobody scored'}.`);
+  showBallotResult(room,now,m.question,[`Truth: ${m.secret.answer}`,...lines]);
  }
+}
+function showBallotResult(room,now,prompt,lines){
+ const b=room.board;
+ if(!b.result)return;
+ b.result.ballot={prompt,lines};
+ b.nextAt=Math.max(b.nextAt||0,now+12000);
 }
 function finishMajorityRound(room,now,finishTurn,rng=crypto.randomInt){
  const m=room.board.minigame;const votes=Object.values(m.answers).map(a=>a.value),counts=[0,0,0,0];for(const n of votes)counts[n]++;

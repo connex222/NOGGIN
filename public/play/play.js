@@ -357,6 +357,16 @@
       info('YOU ARE A JUDGE · THE FIRST DECISION COUNTS');
       return;
     }
+    if(m.kind==='buzzer'){
+      if(m.phase==='reading'){info('Read the question. Buzzers open in a moment.');info(m.display.choices.join(' · '));return;}
+      if(m.phase==='reveal'){info('Answer: '+m.display.answer);return;}
+      if(m.phase==='audience'){
+        if(m.display.canGuess&&!m.display.answered.includes(player.id)){
+          info('Your turn. Pick one answer for fun.');m.display.choices.forEach((choice,i)=>choose(choice,i));
+        }else info(m.display.canGuess?'Guess locked in.':'The room is guessing.');
+        return;
+      }
+    }
     if(!mine){
       if(m.kind==='tiebreak'){info('SUDDEN DEATH — WATCH THE FINALISTS');return;}
       // G2: Spotlight Picks work in both modes. Classic pays a catch-up Spark.
@@ -381,7 +391,7 @@
           btn.onclick=()=>sendTap(btn,'game:input',{value:{action:'buzz',reactionMs:Math.round(performance.now()-buzzSeen.at)},roundKey:m.roundKey},60);
           $('gameButtons').append(btn);}
       }
-      else if(m.display.answerId===player.id){info('YOU BUZZED FIRST. ANSWER NOW!');m.display.choices.forEach((choice,i)=>choose(choice,i));}
+      else if(m.display.answerId===player.id){info(m.phase==='pass'?'YOUR CHANCE. PICK AN ANSWER!':'YOU BUZZED FIRST. ANSWER NOW!');m.display.choices.forEach((choice,i)=>choose(choice,i));}
       else info('WAIT — THE OTHER CHALLENGER IS ANSWERING.');
     }else if(m.kind==='tug'){
       info(`ROPE POSITION: ${m.display.rope}`);info(m.private?.prompt||'WAIT FOR THE NEXT SUM');

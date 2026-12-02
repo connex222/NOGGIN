@@ -48,7 +48,7 @@ test('D7: Buzzer Battle keeps a 150 ms collection window and compares claimed re
  phase5.start(room,'corner',now,room.players[1].id,()=>0);
  now+=5001;rooms.sweep();
  const m=room.board.showdown;
- assert.equal(m.phase,'buzz');
+ assert.equal(m.phase,'reading');now=m.deadline;rooms.sweep();assert.equal(m.phase,'buzz');
  rooms.inputGame(code,'p0',{action:'buzz',reactionMs:460},m.roundKey);
  assert.equal(m.phase,'buzz');
  assert.equal(m.buzzWindowUntil-now,150);

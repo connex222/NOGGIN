@@ -290,3 +290,14 @@ body.tv .caption-avatars .caption-scene{width:auto;height:auto;max-width:min(100
 .ready-start{font-weight:900;letter-spacing:.08em;font-size:clamp(12px,1vw,17px);padding:8px 20px;border-radius:99px;background:transparent;color:#c4d3eb;border:2px solid #5269a2;cursor:pointer}
 .ready-start:hover,.ready-start:focus-visible{color:#fff;border-color:#5de8f5}
 @media (prefers-reduced-motion:reduce){.ready-chip{transition:none}}
+
+#landingFocus{position:absolute;z-index:42;left:50%;top:54%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:1em;width:min(74%,920px);padding:clamp(10px,1.4vw,24px);border:3px solid #ffda73;border-radius:20px;background:#0b1641;color:white;font-size:clamp(18px,2vw,36px);box-shadow:0 8px 30px #0009}
+#landingFocus.hidden{display:none}
+#landingFocus img{width:clamp(84px,9vw,170px);aspect-ratio:1;object-fit:cover;border-radius:50%}
+#landingFocus strong{color:#ffda73}
+#landingFocus p,.ballot-entries p{margin:.25em 0}
+@keyframes landing-in{from{opacity:.3;scale:.92}to{opacity:1;scale:1}}
+@media(prefers-reduced-motion:no-preference){html:not(.reduce-motion) #landingFocus{animation:landing-in .18s ease-out}}
+.ballot-entries{color:#ffda73;font-size:clamp(18px,2.4vw,38px);overflow:auto;min-height:0}
+body.tv.playing .stage-bottom:has(#showPause:focus-within){z-index:45}
+body.tv.playing .result-spotlight{bottom:16%}
