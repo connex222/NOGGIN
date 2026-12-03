@@ -96,6 +96,7 @@
   }
   function drawRoster(state) {
     const area = $('roster');
+    const previous = new Map([...area.querySelectorAll('img[data-owner]')].map(img => [img.dataset.owner, img]));
     area.replaceChildren();
     const bySeat = new Map(state.players.map(p => [p.seat,p]));
     for (let seat = 1; seat <= 8; seat++) {
@@ -105,7 +106,14 @@
       if (p) {
         const avatar = avatars.find(a => a.id === p.avatarId);
         if (avatar) {
-          const img = document.createElement('img'); img.src = avatar.think; img.alt = avatar.name; img.loading = 'lazy';
+          const owner = JSON.stringify([state.code, p.id, avatar.id]);
+          const img = previous.get(owner) || document.createElement('img');
+          if (!previous.has(owner)) {
+            img.src = avatar.think;
+            img.alt = avatar.name;
+            img.dataset.owner = owner;
+            img.dataset.avatar = avatar.id;
+          }
           img.onerror = () => {img.remove();const circle=document.createElement('span');circle.className='placeholder';circle.textContent=U.initials(p.name);card.prepend(circle);};
           card.append(img);
         }
@@ -161,6 +169,7 @@
     $('lobbyControls').classList.toggle('hidden',playing);
     $('gameStage').classList.toggle('hidden',!playing);
     if(playing){
+      window.NogginLobbyAvatars.leave();
       const b=state.board||{};
       $('gameReset').classList.toggle('hidden',state.phase!=='finished');
       $('showPause').classList.toggle('hidden',state.phase!=='board'||(b.paused&&b.pauseReason!=='The TV host has paused the show.'));
@@ -182,6 +191,7 @@
     if (state.players.length > priorCount) audio.play('sfx-join');
     priorCount = state.players.length;
     drawRoster(state);
+    window.NogginLobbyAvatars.update(state);
     $('rosterHelp').textContent = state.players.length < 2
       ? 'Need at least two contestants to play.'
       : state.canStart ? 'All contestants ready! Lobby check complete.' : 'Waiting for every contestant to tap READY on their phone…';
