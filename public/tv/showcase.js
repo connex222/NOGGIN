@@ -35,6 +35,7 @@
           const image = document.createElement('img');
           image.src = avatar.images[expression];
           image.alt = `${avatar.name} ${expressionNames[expression]}`;
+          image.setAttribute('data-avatar', avatar.id);
           image.width = 112;
           image.height = 164;
           image.loading = 'eager';
