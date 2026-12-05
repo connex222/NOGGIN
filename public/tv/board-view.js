@@ -91,12 +91,14 @@ class NogginBoardView {
       if(m.kind!=='tiebreak')label(state.settings.rules==='showtime'?'AUDIENCE: PREDICT THE WINNER NOW · EARN 1 DIRECTOR CUE':'AUDIENCE: PREDICT THE WINNER NOW · +1 SPARK IF YOU’RE OUTSIDE THE TOP TWO','mini-preview');label(m.kind==='buzzer'?'BUZZ FIRST · ANSWER FAST':m.kind==='tug'?'FIRST TO PULL FIVE NOTCHES':m.kind==='bid'?'BID HOW MANY YOU CAN NAME · OR CHALLENGE':m.kind==='nerve'?'BANK BEFORE THE HIDDEN BUST':'CLOSEST NUMBER WINS','mini-preview');return;}
     if(m.kind==='buzzer'){
       const pts=m.participants.map(id=>m.display.points[id]);label(`${names[0]} ${pts[0]} : ${pts[1]} ${names[1]}`,'p4-big');
-      label(`QUESTION ${m.round} OF ${m.totalRounds||5} · FIRST TO 3 · ${{reading:'READ TOGETHER · BUZZERS LOCKED',buzz:'BUZZ NOW!',answer:'FIRST BUZZER IS ANSWERING',pass:'SECOND CHALLENGER GETS A CHANCE',audience:'EVERYONE ELSE · GUESS ON YOUR PHONE',reveal:'ANSWER REVEAL'}[m.phase]}`);
+      label(`QUESTION ${m.round} OF ${m.totalRounds||5} · FIRST TO 3 · ${{reading:'READ TOGETHER · BUZZERS LOCKED',buzz:'BUZZ NOW!',answer:'FIRST BUZZER IS ANSWERING',pass:'SECOND CHALLENGER GETS A CHANCE',audience:'EVERYONE ELSE · RECAP ON YOUR PHONE',reveal:'ANSWER REVEAL'}[m.phase]}`);
       if(m.phase==='reveal'){
         label(m.display.answer,'p4-big');
-        if(m.display.roomTotal)label(`The room got ${m.display.roomCorrect} of ${m.display.roomTotal} guesses right.`);
+        if(m.display.audienceNext)label('The challengers missed it. Everyone else will recap the same question for fun. No Sparks or duel points.');
+        if(m.display.roomTotal)label(`The room got ${m.display.roomCorrect} of ${m.display.roomTotal} right. No Sparks or duel points.`);
         return;
       }
+      if(m.phase==='audience')label('Pick the answer you just saw. This recap is unscored.');
       for(const c of m.display.choices||[])label(c,'showdown-choice');
     }else if(m.kind==='tug'){
       const rope=document.createElement('div');rope.className='duel-rope';const mark=document.createElement('span');mark.className='duel-knot';mark.style.left=`${50+m.display.rope*8}%`;rope.append(mark);options.append(rope);
