@@ -230,7 +230,9 @@ function attachGateway(io, {rooms = new GameRooms(), limiter = new AttemptLimite
       // D7: settle a Buzzer collection window on time instead of waiting for the next 250 ms sweep.
       const until=rooms.rooms.get(code)?.board?.showdown?.buzzWindowUntil;
       // One pending settle per room, however many inputs arrive in the window.
-      if(until&&buzzTimers.get(code)!==until){buzzTimers.set(code,until);const wait=Math.max(0,until-Date.now())+5;setTimeout(()=>{if(buzzTimers.get(code)===until)buzzTimers.delete(code);if(!rooms.rooms.has(code))return;const changed=rooms.sweep();if(changed.includes(code))broadcast(code);},wait).unref?.();}
+      if(until&&buzzTimers.get(code)!==until){buzzTimers.set(code,until);const wait=Math.max(0,until-Date.now())+5;setTimeout(()=>{if(buzzTimers.get(code)===until)buzzTimers.delete(code);if(!rooms.rooms.has(code))return;
+        // A sweep touches every room, so push every change it made, not just this room's.
+        for(const c of rooms.sweep()){if(rooms.rooms.has(c))broadcast(c);else io.to(c).emit('room:closed');}},wait).unref?.();}
       return {state};}));
     socket.on('game:draw', wrap(async ({points,roundKey}) => {
       const code = getBound(socket, 'player');
