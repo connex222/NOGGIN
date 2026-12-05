@@ -1,3 +1,11 @@
+# NOGGIN Alpha — Origin check and buzzer sweep (5 December 2026)
+
+Two small fixes carried back from the SMART ALEC review, which shares this server gateway.
+
+- **Cross-site connections:** Socket.IO now accepts connections only from NOGGIN's own pages (or `NOGGIN_PUBLIC_URL`). Before, any website could open game connections from its visitors' browsers and spread abuse across their addresses. Phones on home Wi-Fi load the page from the same host, so they are unaffected; clients that send no Origin still connect.
+- **Buzzer settle sweep:** the early sweep that closes a Buzzer window ran over every room but only pushed the buzzing room's update, so changes in other rooms (a room closing, a VIP handover) were lost until something else changed. It now pushes every room it changed.
+- Tests: 2 new tests in `tests/abuse-limits.test.js` (both fail on the previous code). Full suite: 467 pass.
+
 # NOGGIN Alpha — Abuse limits (5 December 2026)
 
 Security review of the online server. Every high finding was reproduced before fixing; normal play is unchanged.

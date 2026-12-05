@@ -45,7 +45,18 @@ app.use(express.static(publicDir,{
 }));
 app.use((req,res) => res.status(404).send('Not found'));
 const server = http.createServer(app);
-const io = new Server(server,{serveClient:true,transports:['websocket','polling'],maxHttpBufferSize:64*1024,connectionStateRecovery:{maxDisconnectionDuration:30_000}});
+// Only pages served by this game (or the configured public address) may open a
+// game connection, so other websites cannot drive visitors' browsers as players.
+function sameSiteOrigin(req){
+  const origin=req.headers.origin;
+  if(!origin) return true;
+  let host;
+  try{host=new URL(origin).host;}catch(_){return false;}
+  const allowed=new Set([req.headers.host,req.headers['x-forwarded-host']].filter(Boolean).map(String));
+  try{if(process.env.NOGGIN_PUBLIC_URL)allowed.add(new URL(process.env.NOGGIN_PUBLIC_URL).host);}catch(_){/* invalid URL is reported elsewhere */}
+  return allowed.has(host);
+}
+const io = new Server(server,{allowRequest:(req,callback)=>callback(null,sameSiteOrigin(req)),serveClient:true,transports:['websocket','polling'],maxHttpBufferSize:64*1024,connectionStateRecovery:{maxDisconnectionDuration:30_000}});
 const rooms=new GameRooms();
 const stateFile=process.env.NOGGIN_STATE_FILE||'';
 if(stateFile){try{console.log(`Restored ${stateStore.restore(rooms,stateFile)} saved room(s).`);}catch(e){console.error('Checkpoint restore failed:',e.message);}}

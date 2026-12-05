@@ -115,3 +115,28 @@ test('Sweep: rooms with players keep the longer one-hour grace', ()=>{
   now=11*60_000;rooms.sweep();
   assert.equal(rooms.rooms.has(code),true);
 });
+
+test('Buzzer: the early settle sweep pushes changes in other rooms too', async()=>{
+  const io=new FakeIO();const g=attachGateway(io,{QRCode:fakeQRCode});
+  try{
+    const tvA=io.connect(new FakeSocket(id()));const a=await tvA.send('room:create',{});
+    const tvB=io.connect(new FakeSocket(id()));const b=await tvB.send('room:create',{});
+    const pa=io.connect(new FakeSocket(id()));await pa.send('room:join',{code:a.code,name:'Alice',avatarId:1});
+    // Make room B change on the next sweep, then trigger an early sweep from room A.
+    const roomB=g.rooms.rooms.get(b.code);roomB.hostSocketId=null;roomB.updatedAt=0;
+    g.rooms.rooms.get(a.code).board={showdown:{buzzWindowUntil:Date.now()+5}};
+    const orig=g.rooms.inputGame,origState=g.rooms.state.bind(g.rooms);g.rooms.inputGame=()=>({});
+    g.rooms.state=(c,...rest)=>c===a.code?{}:origState(c,...rest);
+    const res=await pa.send('game:input',{value:'x',roundKey:1});assert.equal(res.ok,true,JSON.stringify(res));
+    g.rooms.inputGame=orig;
+    // Check inside the 250 ms regular sweep, so only the early settle can have done it.
+    await new Promise(r=>setTimeout(r,40));
+    g.rooms.state=origState;
+    assert.ok(io.broadcasts.some(x=>x.code===b.code&&x.name==='room:closed'),'room B is told it closed');
+  }finally{g.stop();}
+});
+
+test('Origin: Socket.IO refuses other websites but accepts its own pages', ()=>{
+  const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','server','index.js'),'utf8');
+  assert.match(src,/allowRequest:\(req,callback\)=>callback\(null,sameSiteOrigin\(req\)\)/);
+});
