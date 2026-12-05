@@ -93,7 +93,7 @@ test('Bid review: a non-duelling player can reject, and timeout rejects unresolv
  assert.equal(m.invalid,2);assert.equal(m.phase,'name');
 });
 
-test('Buzzer spectators get one blind guess after two misses, followed by a holdable answer',()=>{
+test('Buzzer spectators see the answer before recapping the same question without scoring',()=>{
  const f=fixture(8);
  f.room.board.landing=6;
  const m=phase5.start(f.room,'corner',f.now(),f.room.players[1].id);
@@ -105,14 +105,26 @@ test('Buzzer spectators get one blind guess after two misses, followed by a hold
  f.input(0,'buzz');f.advance(151);
  const wrong=(m.question.correct+1)%4;
  f.input(0,wrong);f.input(1,wrong);
+ assert.equal(m.phase,'reveal');
+ const before=f.rooms.state(f.code,true).board.showdown;
+ assert.equal(before.display.answer,m.question.choices[m.question.correct]);
+ assert.equal(before.display.audienceNext,true);
+ assert.throws(()=>f.input(2,m.question.correct),{code:'PLAYER'});
+ const scores=f.room.players.map(p=>p.sparks);
+ const points={...m.points};
+ f.advance(m.deadline-f.now());
  assert.equal(m.phase,'audience');
- assert.equal(f.rooms.state(f.code,true).board.showdown.display.answer,undefined);
+ const during=f.rooms.state(f.code,true).board.showdown;
+ assert.equal(during.question,before.question);
+ assert.deepEqual(during.display.choices,before.display.choices);
  f.input(2,m.question.correct);
  assert.throws(()=>f.input(2,wrong),{code:'ANSWERED'});
  for(let i=3;i<8;i++)f.input(i,wrong);
  const display=f.rooms.state(f.code,true).board.showdown.display;
  assert.equal(display.answer,m.question.choices[m.question.correct]);
  assert.equal(display.roomCorrect,1);assert.equal(display.roomTotal,6);
+ assert.deepEqual(m.points,points);
+ assert.deepEqual(f.room.players.map(p=>p.sparks),scores);
  assert.equal(m.deadline-f.now(),8000);
  f.rooms.pauseGame(f.code,'host');f.advance(30000);assert.equal(m.phase,'reveal');
  f.rooms.resumeGame(f.code,'host');f.advance(1);assert.equal(m.phase,'reading');

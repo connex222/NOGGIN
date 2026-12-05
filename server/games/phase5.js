@@ -86,7 +86,7 @@ function nextBuzzer(room,now){const m=room.board.showdown,seen=room.board.seenBu
  }
  if(!q)q=pick(BUZZER.filter(x=>!m.used.includes(x.id)));
  seen.push(q.id);if(seen.length>=BUZZER_GENERAL.length)room.board.seenBuzzer=[];
- m.used.push(q.id);m.question=shuffled(q);m.questionAt=now;m.buzzes={};m.buzzWindowUntil=null;m.buzzReactions=null;m.phase='reading';m.buzzId=null;m.passId=null;m.questionIndex++;m.answered=[];m.roundKey++;m.audienceVotes={};
+ m.used.push(q.id);m.question=shuffled(q);m.questionAt=now;m.buzzes={};m.buzzWindowUntil=null;m.buzzReactions=null;m.phase='reading';m.buzzId=null;m.passId=null;m.questionIndex++;m.answered=[];m.roundKey++;m.audienceVotes={};m.audienceAfterReveal=false;
  const words=[q.question,...q.choices].join(' ').trim().split(/\s+/).length;
  m.deadline=now+Math.min(10000,5000+Math.max(0,words-14)*250);
  room.board.deadline=m.deadline;
@@ -125,14 +125,16 @@ function settleBuzz(room,now){const b=room.board,m=b.showdown;if(!m||m.phase!=='
  m.phase='answer';m.deadline=Math.min(m.hardStop,now+ms(room,5500,7500));b.deadline=m.deadline;
 }
 function endBuzzerQuestion(room,now,finishTurn){const m=room.board.showdown;if(Object.values(m.points).some(x=>x>=BUZZER_TARGET)||m.questionIndex>=BUZZER_QUESTIONS||now>=m.hardStop){finishBuzzer(room,now,finishTurn);}else nextBuzzer(room,now);}
-function revealBuzzer(room,now){
+function revealBuzzer(room,now,audienceAfterReveal=false){
  const m=room.board.showdown;
+ m.audienceAfterReveal=audienceAfterReveal&&room.players.some(p=>p.socketId&&!m.participants.includes(p.id));
  m.phase='reveal';m.deadline=now+8000;room.board.deadline=m.deadline;
 }
-function offerAudience(room,now){
+function offerAudience(room,now,finishTurn){
  const m=room.board.showdown;
  const spectators=room.players.filter(p=>p.socketId&&!m.participants.includes(p.id));
- if(!spectators.length){revealBuzzer(room,now);return;}
+ if(!spectators.length||now>=m.hardStop){endBuzzerQuestion(room,now,finishTurn);return;}
+ m.audienceAfterReveal=false;m.roundKey++;
  m.phase='audience';m.audienceIds=spectators.map(p=>p.id);
  m.deadline=now+10000;room.board.deadline=m.deadline;
 }
@@ -178,7 +180,7 @@ function submit(room,id,value,roundKey,now,finishTurn){const b=room.board,m=b.sh
      if(value===m.question.correct){m.points[id]++;m.history.push({round:m.questionIndex,winner:id});revealBuzzer(room,now);}
      else if(m.phase==='answer'){
        m.phase='pass';m.passId=m.participants.find(x=>x!==id);m.deadline=Math.min(m.hardStop,now+ms(room,5000,7000));b.deadline=m.deadline;
-     }else offerAudience(room,now);
+     }else revealBuzzer(room,now,true);
      return;
    }
    error('TURN','Wait for your buzzer or answer turn.');
@@ -262,9 +264,12 @@ function tick(room,now,finishTurn){const m=room.board.showdown;if(!m||room.board
    if(m.phase==='answer'){m.phase='pass';m.passId=m.participants.find(x=>x!==m.buzzId);m.deadline=Math.min(m.hardStop,now+ms(room,5000,7000));room.board.deadline=m.deadline;return true;}
    if(m.phase==='reading'){
      m.phase='buzz';m.questionAt=now;m.deadline=now+ms(room,6000,8000);room.board.deadline=m.deadline;
-   }else if(m.phase==='reveal')endBuzzerQuestion(room,now,finishTurn);
+   }else if(m.phase==='reveal'){
+     if(m.audienceAfterReveal)offerAudience(room,now,finishTurn);
+     else endBuzzerQuestion(room,now,finishTurn);
+   }
    else if(m.phase==='audience')revealBuzzer(room,now);
-   else offerAudience(room,now);
+   else revealBuzzer(room,now,true);
    return true;
  }
  if(m.kind==='tug'){finishTug(room,now,finishTurn);return true;}
@@ -295,6 +300,7 @@ function publicState(room,forTv=false,viewerId=null){const m=room.board.showdown
  }
  if(m.kind==='buzzer'&&m.phase==='reveal'){
    pub.display.answer=m.question.choices[m.question.correct];
+   pub.display.audienceNext=Boolean(m.audienceAfterReveal);
    pub.display.roomCorrect=Object.values(m.audienceVotes||{}).filter(v=>v===m.question.correct).length;
    pub.display.roomTotal=Object.keys(m.audienceVotes||{}).length;
  }

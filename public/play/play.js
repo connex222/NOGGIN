@@ -359,11 +359,15 @@
     }
     if(m.kind==='buzzer'){
       if(m.phase==='reading'){info('Read the question. Buzzers open in a moment.');info(m.display.choices.join(' · '));return;}
-      if(m.phase==='reveal'){info('Answer: '+m.display.answer);return;}
+      if(m.phase==='reveal'){
+        info('Answer: '+m.display.answer);
+        if(m.display.audienceNext)info('The challengers missed it. The rest of the room will recap this question for fun.');
+        return;
+      }
       if(m.phase==='audience'){
         if(m.display.canGuess&&!m.display.answered.includes(player.id)){
-          info('Your turn. Pick one answer for fun.');m.display.choices.forEach((choice,i)=>choose(choice,i));
-        }else info(m.display.canGuess?'Guess locked in.':'The room is guessing.');
+          info('Pick the answer just revealed. No Sparks or duel points.');m.display.choices.forEach((choice,i)=>choose(choice,i));
+        }else info(m.display.canGuess?'Your answer is locked in.':'The room is recapping the answer.');
         return;
       }
     }
