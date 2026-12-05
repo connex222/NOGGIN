@@ -1,3 +1,16 @@
+# NOGGIN Alpha — Abuse limits (5 December 2026)
+
+Security review of the online server. Every high finding was reproduced before fixing; normal play is unchanged.
+
+- **High — forged address header:** behind Render, the server read the *left-most* `X-Forwarded-For` entry, which the visitor controls. One script made 499 rooms in 4 s and filled the server for an hour. It now reads the right-most entry (the one Render adds), matching Express.
+- **High — room-code scanning:** `room:resume` answered "no such room" and "wrong token" differently with no limit, so every code could be checked in about 19 s, letting a stranger join a fresh room first and become VIP. A missing room now gets the same answer as a wrong token, and resumes are limited to 60 a minute per address.
+- **High — event spam:** one phone sending thousands of events pushed memory from 62 MB to 655 MB (past Render's 512 MB). Each connection now gets 20 events a second (bursts of 40); persistent spammers are disconnected. Buzzer inputs schedule one settle timer per room instead of one per input.
+- **Medium — floods:** at most 20 connections and 3 open rooms per internet address. Rooms nobody joined are freed 10 minutes after their TV leaves (rooms with players keep the 1-hour grace).
+- **Low:** names with hidden or direction-control characters are refused (emoji still work); one room's error can no longer stop every other room's clock; unexpected errors are logged instead of crashing the server.
+- Home and loopback addresses (127.x, 10.x, 192.168.x, 172.16–31.x, IPv6 local) are exempt from the per-address limits, so home Wi-Fi play and the Windows launcher are unaffected.
+- CI runners pinned to `ubuntu-24.04`.
+- Tests: new `tests/abuse-limits.test.js` (8 tests, 6 fail on the previous code). Full suite: 465 pass.
+
 # NOGGIN Alpha — Playtest fixes (18 November 2026)
 
 Playtest feedback: too frantic, no time to read the rules, and the phone keyboard covered the screen.

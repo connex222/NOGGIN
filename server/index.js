@@ -72,6 +72,9 @@ function shutdown(signal){
     server.close(()=>process.exit(0));
   });
 }
+// Log unexpected errors instead of silently losing every live room.
+process.on('uncaughtException',error=>console.error('Unexpected error:',error));
+process.on('unhandledRejection',error=>console.error('Unhandled promise rejection:',error));
 process.on('SIGTERM',()=>shutdown('SIGTERM'));
 process.on('SIGINT',()=>shutdown('SIGINT'));
 listenWithFallback(server, {
