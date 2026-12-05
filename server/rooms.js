@@ -15,6 +15,8 @@ const SEAT_GRACE_MS = 30_000;
 // avatar, ready state) is held for 10 minutes. In-game turns still use 30 s.
 const LOBBY_GRACE_MS = 10 * 60_000;
 const EMPTY_ROOM_TTL_MS = 60 * 60_000;
+// A room nobody ever joined, whose TV has gone, is freed much sooner.
+const UNJOINED_ROOM_TTL_MS = 10 * 60_000;
 const MAX_ROOMS = 500;
 
 class LobbyError extends Error {
@@ -28,6 +30,10 @@ function assert(condition, code, message) {
 function normalizeName(value) {
   assert(typeof value === 'string', 'NAME', 'Enter your name.');
   const name = value.normalize('NFKC').trim().replace(/\s+/g, ' ');
+  // Invisible and direction-control characters let a name look identical to
+  // another player's or slip past the family filter. Emoji joiners stay allowed.
+  const visible = name.replace(/(?<=\p{Extended_Pictographic}\uFE0F?)\u200D(?=\p{Extended_Pictographic})/gu, '');
+  assert(!/[\p{Cf}\p{Co}\p{Cn}]/u.test(visible), 'NAME', 'Use a name without hidden characters.');
   assert(name.length >= 2 && name.length <= 20 && !/[<>\u0000-\u001f\u007f]/u.test(name), 'NAME', 'Use a name between 2 and 20 characters without symbols like < or >.');
   return name;
 }
@@ -286,6 +292,14 @@ class GameRooms {
   sweep() {
     const changed = [];
     for (const room of this.rooms.values()) {
+      // One room's bug must never stop every other room's clock.
+      try { this.sweepRoom(room, changed); } catch (error) { console.error(`Room ${room.code} sweep failed:`, error); }
+    }
+    return changed;
+  }
+
+  sweepRoom(room, changed) {
+    {
       if (room.vipOfflineSince !== null && room.vipOfflineSince !== undefined && this.now() - room.vipOfflineSince >= 30_000) {
         const candidate = room.players.filter(p => p.socketId && p.id !== room.vipId).sort((a,b) => ((a.seat - (room.players.find(v => v.id === room.vipId)?.seat || 0) + MAX_PLAYERS) % MAX_PLAYERS) - ((b.seat - (room.players.find(v => v.id === room.vipId)?.seat || 0) + MAX_PLAYERS) % MAX_PLAYERS))[0];
         if (candidate) {room.vipId = candidate.id; room.vipOfflineSince = null; changed.push(room.code);}
@@ -296,12 +310,12 @@ class GameRooms {
       if (room.players.length !== oldLength) changed.push(room.code);
       if (board.tick(room,this.now(),this.randomInt)) changed.push(room.code);
       matchReport.observe(room,this.now());
-      if (!room.hostSocketId && this.now() - room.updatedAt > EMPTY_ROOM_TTL_MS) {
+      const ttl = room.players.length ? EMPTY_ROOM_TTL_MS : UNJOINED_ROOM_TTL_MS;
+      if (!room.hostSocketId && this.now() - room.updatedAt > ttl) {
         this.rooms.delete(room.code);
         changed.push(room.code);
       }
     }
-    return changed;
   }
 }
 
