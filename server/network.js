@@ -21,7 +21,7 @@ function joinBaseUrl(req, {publicUrl = process.env.NOGGIN_PUBLIC_URL || '', lanA
   if (publicUrl) {
     const u = new URL(publicUrl);
     if (!['http:', 'https:'].includes(u.protocol)) throw new Error('NOGGIN_PUBLIC_URL must be HTTP(S).');
-    return u.origin;
+    return (u.origin + u.pathname).replace(/\/+$/, '');
   }
   const behindProxy = Boolean(process.env.RENDER || process.env.TRUST_PROXY === '1');
   const forwardedHost = behindProxy ? String(req.headers['x-forwarded-host'] || '').split(',')[0].trim() : '';
