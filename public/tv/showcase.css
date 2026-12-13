@@ -198,10 +198,13 @@ body.tv:not(.playing) .tv-footer{display:none}
 body.tv.playing .lobby-cast, body.tv.playing #lobbyRosterPanel,
 body.tv.playing #lobbyLaunch, body.tv.playing .welcome-screen{display:none!important}
 /* On smaller screens use a stacked, readable lobby rather than shrinking into tiny cards. */
-@media(max-width:850px){
+@media(max-width:850px),(orientation:portrait){
+ /* The stage art has mock-up panels painted below the logo; fade them out so the
+    real panels stacked underneath never sit on top of painted ones. */
  body.tv:not(.playing) .tv-shell{width:100%;height:auto;min-height:100vh;
-   overflow:visible;background-size:100% auto;background-repeat:no-repeat;background-position:center top;
-   padding:27vw 12px 22px;}
+   overflow:visible;background:linear-gradient(#03072c00 18vw,#03072c 21.5vw) 0 0 / 100% 100% no-repeat,
+   #03072c url('/tv/art/lobby-stage.webp') center top / 100% auto no-repeat;
+   padding:23vw 12px 22px;}
  body.tv:not(.playing) .lobby-cast{top:1%;left:1%;width:98%;height:auto;aspect-ratio:12 / 1.9;}
  body.tv:not(.playing) #lobbyGrid{position:relative;inset:auto;
    display:grid!important;grid-template-columns:1fr;grid-template-rows:auto;
@@ -284,7 +287,7 @@ body.tv:not(.playing) #newRoom {
  body.tv:not(.playing) #lobbyControls .control-heading p {display:block;font-size:11px;}
  body.tv:not(.playing) #lobbyGrid>.surface {padding:clamp(5px,.7vh,12px);}
 }
-@media(max-width:850px) {
+@media(max-width:850px),(orientation:portrait) {
  body.tv:not(.playing) #lobbyGrid>.join-panel,
  body.tv:not(.playing) #lobbyGrid>#lobbyControls {overflow-y:visible!important;}
 }
@@ -308,6 +311,6 @@ body.tv:not(.playing) #lobbyControls #lobbyHeadstart:hover,
 body.tv:not(.playing) #lobbyControls #lobbyHeadstart:focus-visible {
   outline:3px solid #fff; outline-offset:1px; background:#214c9a;
 }
-@media(max-width:850px) {
+@media(max-width:850px),(orientation:portrait) {
  body.tv:not(.playing) #lobbyControls #lobbyHeadstart {font-size:16px;min-height:48px!important;}
 }

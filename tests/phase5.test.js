@@ -134,3 +134,9 @@ test('A two-player unanswered question goes straight to its eight-second reveal'
  f.advance(m.deadline-f.now());assert.equal(m.phase,'reveal');
  assert.equal(m.deadline-f.now(),8000);
 });
+test('a Showdown win against a rival with no Sparks does not say "takes 0 Sparks"',()=>{
+ const f=fixture();f.room.players[1].sparks=0;let m=duel(f,6);
+ for(let n=0;n<3;n++){if(n){f.advance(8000);m=f.room.board.showdown;f.advance(m.deadline-f.now());}f.input(0,'buzz');f.advance(151);f.input(0,m.question.correct);}
+ f.advance(8000);assert.equal(f.room.board.step,'result');assert.equal(f.room.players[1].sparks,0);
+ const text=f.room.board.result.text;assert(!/takes 0 Spark/.test(text),text);assert.match(text,/Guest 1 wins, but Guest 2 has no Sparks to take\./);
+});

@@ -111,7 +111,7 @@ function resolve(room,now,winners,message,finishTurn){const b=room.board,m=b.sho
    if(unique.length===1){b.winnerIds=unique;b.finalists=unique;room.phase='finished';b.step='finished';b.nextAt=null;b.result={text:message,winners:unique};b.event={type:'finished',text:message};return;}
    b.finalists=unique.length?unique:m.participants;start(room,'tiebreak',now);b.event={type:'noggin-off',text:'Still tied! One replay — closest wins, and if it is still level, the first answer in wins.'};return;
  }
- if(unique.length===1){const winner=player(room,unique[0]);const loser=player(room,m.participants.find(id=>id!==unique[0]));const stolen=Math.min(2,loser.sparks);loser.sparks-=stolen;winner.sparks+=stolen;message+=` ${winner.name} takes ${stolen} Spark${stolen===1?'':'s'} from ${loser.name}.`;
+ if(unique.length===1){const winner=player(room,unique[0]);const loser=player(room,m.participants.find(id=>id!==unique[0]));const stolen=Math.min(2,loser.sparks);loser.sparks-=stolen;winner.sparks+=stolen;message+=stolen?` ${winner.name} takes ${stolen} Spark${stolen===1?'':'s'} from ${loser.name}.`:` ${winner.name} wins, but ${loser.name} has no Sparks to take.`;
  }else message+=' Draw: nobody loses Sparks.';
  finishTurn(room,now,message,unique);
 }
