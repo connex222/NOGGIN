@@ -292,6 +292,23 @@ body.tv:not(.playing) #newRoom {
  body.tv:not(.playing) #lobbyGrid>#lobbyControls {overflow-y:visible!important;}
 }
 
+/* Leave the full Use Your Head banner visible above the phone panel.
+   Keep the room code, settings and player row at their existing heights. */
+@media (min-width:851px) and (orientation:landscape) {
+ body.tv:not(.playing) #lobbyGrid > .phone-panel {
+   align-self:end;
+   height:calc(100% - 5.3vh);
+ }
+ body.tv:not(.playing) #lobbyGrid .phone-panel #qrImage {
+   width:min(100%,clamp(74px,12.5vh,170px));
+ }
+}
+@media (min-width:851px) and (max-height:850px) and (orientation:landscape) {
+ body.tv:not(.playing) #lobbyGrid > .phone-panel {
+   height:calc(100% - 7vh);
+ }
+}
+
 /* Visual 2.0 correction: top decorative cast overlapped the approved NOGGIN logo.
    Keep the individual portraits in the player roster and on phones. */
 body.tv:not(.playing) #lobbyCast {display:none!important;}
